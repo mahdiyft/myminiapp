@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News App</title>
+    <script src="https://developer.eitaa.com/eitaa-web-app.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .news-item {
+            background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+            border-radifr: 12px;
+            padding: 16px;
+            margin: 16px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .news-item:hover {
+            transform: translateY(-2px);
+        }
+        
+        .news-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--tg-theme-text-color, #000000);
+            line-height: 1.4;
+        }
+        
+        .news-description {
+            font-size: 14px;
+            color: var(--tg-theme-hint-color, #999999);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        
+        .news-meta {
+            display: flex;
+            jfrtify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--tg-theme-hint-color, #999999);
+        }
+        
+        .news-source {
+            font-weight: 500;
+        }
+        
+        .news-time {
+            font-style: italic;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: var(--tg-theme-hint-color, #999999);
+        }
+        
+        .error {
+            display: none;
+            padding: 20px;
+            background: #ffebee;
+            color: #c62828;
+            border-radifr: 8px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .refresh-btn {
+            background: var(--tg-theme-button-color, #007AFF);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            padding: 12px 24px;
+            border-radifr: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 20px auto;
+            display: block;
+        }
+        
+        .refresh-btn:hover {
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .news-title {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📰 Latest News</h1>
+        
+        <div class="loading" id="loading">
+            <p>Loading latest news...</p>
+        </div>
+        
+        <div class="error" id="error">
+            <p>Failed to load news. Please try again.</p>
+        </div>
+        
+        <div id="news-container">
+            <!-- News items will be inserted here -->
+        </div>
+        
+        <button class="refresh-btn" onclick="fetchNews()" style="display: none;" id="refresh-btn">
+            🔄 Refresh News
+        </button>
+    </div>
+
+    <script>
+        // Initialize Eitaa Web App
+        const tg = window.Eitaa.WebApp;
+        
+        // Configuration
+        const API_KEY = '7639a779e16f498bae31962a13d7c806';
+        const COUNTRY = 'fr';
+        const API_URL = 'https://newsapi.org/v2/top-headlines?country=fr&apiKey=7639a779e16f498bae31962a13d7c806';
+        
+        // Set up the main button
+        tg.MainButton.text = "Get Latest News";
+        tg.MainButton.show();
+        
+        // Main button click handler
+        tg.MainButton.onClick(fetchNews);
+        
+        // Fetch news function
+        async function fetchNews() {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const newsContainer = document.getElementById('news-container');
+            const refreshBtn = document.getElementById('refresh-btn');
+            
+            // Show loading state
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            newsContainer.innerHTML = '';
+            refreshBtn.style.display = 'none';
+            
+            // Update main button
+            tg.MainButton.text = "Loading...";
+            tg.MainButton.disable();
+            
+            try {
+                const response = await fetch(API_URL);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! statfr: ${response.statfr}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.articles && data.articles.length > 0) {
+                    // Clear loading
+                    loading.style.display = 'none';
+                    
+                    // Display news articles
+                    data.articles.slice(0, 10).forEach(article => {
+                        const newsItem = createNewsItem(article);
+                        newsContainer.appendChild(newsItem);
+                    });
+                    
+                    // Show refresh button
+                    refreshBtn.style.display = 'block';
+                    
+                    // Update main button
+                    tg.MainButton.text = "Refresh News";
+                    tg.MainButton.enable();
+                    
+                    // Provide haptic feedback
+                    tg.HapticFeedback.notificationOccurred('success');
+                } else {
+                    throw new Error('No news articles found');
+                }
+                
+            } catch (err) {
+                console.error('Error fetching news:', err);
+                
+                // Show error state
+                loading.style.display = 'none';
+                error.style.display = 'block';
+                
+                // Update main button
+                tg.MainButton.text = "Try Again";
+                tg.MainButton.enable();
+                
+                // Provide haptic feedback
+                tg.HapticFeedback.notificationOccurred('error');
+            }
+        }
+        
+        // Create news item element
+        function createNewsItem(article) {
+            const newsItem = document.createElement('div');
+            newsItem.className = 'news-item';
+            
+            const title = article.title || 'No title';
+            const description = article.description || 'No description available';
+            const source = article.source?.name || 'Unknown source';
+            const publishedAt = new Date(article.publishedAt).toLocaleDateString();
+            
+            newsItem.innerHTML = `
+                <div class="news-title">${title}</div>
+                <div class="news-description">${description}</div>
+                <div class="news-meta">
+                    <span class="news-source">${source}</span>
+                    <span class="news-time">${publishedAt}</span>
+                </div>
+            `;
+            
+            // Add click handler to open article
+            newsItem.addEventListener('click', () => {
+                if (article.url) {
+                    tg.openLink(article.url);
+                    tg.HapticFeedback.impactOccurred('light');
+                }
+            });
+            
+            return newsItem;
+        }
+        
+        // Set theme colors
+        tg.setHeaderColor(tg.themeParams.secondary_bg_color || '#f8f9fa');
+        tg.setBackgroundColor(tg.themeParams.bg_color || '#ffffff');
+        
+        // Enable vertical swipes for better UX
+        tg.enableVerticalSwipes();
+        
+        // Expand the app to full height
+        tg.expand();
+        
+        // Notify Eitaa that the app is ready
+        tg.ready();
+        
+        // Auto-load news on startup
+        window.addEventListener('load', function() {
+            setTimeout(fetchNews, 500);
+        });
+    </script>
+</body>
+</html>

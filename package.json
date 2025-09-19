@@ -1,0 +1,10 @@
+{
+  "name": "news_app-miniapp",
+  "version": "1.0.0",
+  "description": "Eitaa miniapp for news_app",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 3000",
+    "build": "echo 'No build step required'"
+  }
+}
